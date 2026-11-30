@@ -14,6 +14,21 @@ const T = {
     farmN: "यह सामान्य जानकारी है, स्थानीय कृषि विशेषज्ञ की जाँच का विकल्प नहीं।", nyN: "यह जानकारी समझाने के लिए है — कानूनी सलाह या सरकारी पात्रता निर्णय नहीं।",
     err: "कुछ गड़बड़ हुई। कृपया दोबारा कोशिश करें।", new: "नई बातचीत",
     fq: ["मेरे गेहूं के पत्तों पर पीले धब्बे हैं", "धान की रोपाई का सही समय क्या है?"], nq: ["किसानों के लिए कौन सी योजनाएँ हैं?", "ज़मीन का दाखिल-खारिज कैसे होता है?"],
+    askQuery: "सवाल पूछें", cropDiagnosis: "फसल की पहचान", schemesBenefits: "योजनाएँ और लाभ", weatherInfo: "मौसम की जानकारी", marketPrices: "बाज़ार भाव", legalRights: "कानूनी अधिकार", lawsActs: "कानून और नियम", documentHelp: "दस्तावेज़ सहायता", trackCase: "मामले की जानकारी", farmPrompt: "खेती के बारे में कुछ भी पूछें…", nyayaPrompt: "अपने अधिकारों के बारे में पूछें…", farmWelcome: "खेती के बारे में कुछ भी पूछें…", farmSubtitle: "आसान भाषा में खेती की सलाह पाएँ", nyayaWelcome: "अपने अधिकारों की जानकारी पाएँ", nyayaSubtitle: "कानून और सरकारी प्रक्रियाओं की जानकारी आसान भाषा में",
+    farmTools: [
+      { icon: "✦", label: "नया सवाल", prompt: "मुझे खेती के बारे में सलाह चाहिए" },
+      { icon: "🌿", label: "फसल की पहचान", prompt: "मेरी फसल में कौन सा रोग या कीट हो सकता है?" },
+      { icon: "🏛️", label: "योजनाएँ और लाभ", prompt: "किसानों के लिए कौन सी सरकारी योजनाएँ उपलब्ध हैं?" },
+      { icon: "☁️", label: "मौसम की जानकारी", prompt: "मेरे इलाके के लिए खेती के मौसम की सलाह दें" },
+      { icon: "📈", label: "बाज़ार भाव", prompt: "अपनी फसल के बाज़ार भाव की जानकारी कैसे पाऊँ?" },
+    ],
+    nyayaTools: [
+      { icon: "✦", label: "सवाल पूछें", prompt: "मुझे अपने कानूनी अधिकारों के बारे में जानकारी चाहिए" },
+      { icon: "⚖️", label: "कानूनी अधिकार", prompt: "मेरे कानूनी अधिकार क्या हैं?" },
+      { icon: "📚", label: "कानून और नियम", prompt: "इस विषय से जुड़े कानून और नियम समझाएँ" },
+      { icon: "📄", label: "दस्तावेज़ सहायता", prompt: "इस सरकारी प्रक्रिया के लिए कौन से दस्तावेज़ चाहिए?" },
+      { icon: "⌕", label: "मामले की जानकारी", prompt: "अपने मामले की स्थिति की जानकारी कैसे प्राप्त करूँ?" },
+    ],
   },
   en: {
     tag: "Your digital GramSathi", sub: "Farming, government schemes and land-law information — in simple language, backed by trusted sources.",
@@ -27,6 +42,21 @@ const T = {
     farmN: "General information only — not a substitute for local expert diagnosis.", nyN: "Explanatory only — not legal advice or an official eligibility decision.",
     err: "Something went wrong. Please try again.", new: "New chat",
     fq: ["Yellow spots on my wheat leaves", "When should I transplant paddy?"], nq: ["Which schemes are there for farmers?", "How does land mutation work?"],
+    askQuery: "Ask a question", cropDiagnosis: "Crop diagnosis", schemesBenefits: "Schemes & benefits", weatherInfo: "Weather information", marketPrices: "Market prices", legalRights: "Legal rights", lawsActs: "Laws & acts", documentHelp: "Document help", trackCase: "Track a case", farmPrompt: "Ask anything about farming…", nyayaPrompt: "Ask about your rights…", farmWelcome: "Ask anything about farming…", farmSubtitle: "Get expert advice in simple language", nyayaWelcome: "Get simple, reliable information about your rights", nyayaSubtitle: "Understand laws and government processes in plain language",
+    farmTools: [
+      { icon: "✦", label: "New query", prompt: "I need advice about farming" },
+      { icon: "🌿", label: "Crop diagnosis", prompt: "What disease or pest could be affecting my crop?" },
+      { icon: "🏛️", label: "Schemes & benefits", prompt: "Which government schemes are available for farmers?" },
+      { icon: "☁️", label: "Weather information", prompt: "Give me weather advice for farming in my area" },
+      { icon: "📈", label: "Market prices", prompt: "How can I find the market price for my crop?" },
+    ],
+    nyayaTools: [
+      { icon: "✦", label: "Ask a question", prompt: "I need information about my legal rights" },
+      { icon: "⚖️", label: "Legal rights", prompt: "What are my legal rights?" },
+      { icon: "📚", label: "Laws & acts", prompt: "Explain the laws and rules related to this matter" },
+      { icon: "📄", label: "Document help", prompt: "Which documents are required for this government process?" },
+      { icon: "⌕", label: "Track a case", prompt: "How can I check the status of my case?" },
+    ],
   },
 };
 const A = { farm: { icon: "🌾", cls: "farm", t: "FarmSathi", d: "farmD", h: "farmT", n: "farmN", q: "fq" }, nyaya: { icon: "⚖️", cls: "nyaya", t: "NyayaSathi", d: "nyD", h: "nyT", n: "nyN", q: "nq" } };
@@ -198,7 +228,11 @@ function Chat({ t, lang, asst, initial, onBack }) {
   const [msgs, setMsgs] = useState(initial);
   const [text, setText] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const end = useRef();
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [msgs, busy]);
+  const tools = t[asst === "farm" ? "farmTools" : "nyayaTools"];
+  const prompt = t[asst === "farm" ? "farmPrompt" : "nyayaPrompt"];
+  const [activeTool, setActiveTool] = useState(0);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
+  const chooseTool = (tool, index) => { setActiveTool(index); setText(tool.prompt); };
 
   const send = async (q) => {
     const message = (q ?? text).trim();
@@ -212,26 +246,67 @@ function Chat({ t, lang, asst, initial, onBack }) {
     } catch { setErr(t.err); } finally { setBusy(false); }
   };
 
+  const composerForm = <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
+    <span className="composer-mark" aria-hidden="true">{a.icon}</span>
+    <input value={text} onChange={(e) => setText(e.target.value)} placeholder={prompt} aria-label={prompt} />
+    <button className="primary" aria-label={t.send} disabled={busy || !text.trim()}>➤</button>
+  </form>;
+
   return (
-    <section className={`chat ${a.cls}`}>
-      <div className="chat-head"><button className="ghost" onClick={onBack}>← <span className="hide-sm">{t.back}</span></button><span className="ico sm">{a.icon}</span><div><b>{a.t}</b><small>{t[a.h]}</small></div></div>
-      <div className="thread" aria-live="polite">
-        {!msgs.length && <div className="starter"><span className="ico">{a.icon}</span><p>{t[a.d]}</p>{t[a.q].map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}</div>}
-        {msgs.map((m, i) => m.role === "user" ? <div key={i} className="bub me">{m.content}</div> : (
-          <div key={i} className="bub bot">
-            <span className={`badge ${m.status}`}>{m.status === "sufficient" ? "✔ " + t.ok : m.status === "partial" || m.followup ? "？ " + t.partial : "ⓘ " + t.no}</span>
-            <p>{m.content}</p>
-            {!!m.sources?.length && <div className="src"><small>{t.sources}</small>{m.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">🔗 {s.title}</a>)}</div>}
-          </div>))}
-        {busy && <div className="bub bot typing"><i /><i /><i /><span className="sr">{t.think}</span></div>}
-        {err && <p className="err" role="alert">{err}</p>}
-        <div ref={end} />
+    <section className={`assistant-layout ${a.cls}`}>
+      <aside className="assistant-side">
+        <button className="assistant-back" onClick={onBack} aria-label={t.back}>← <span>{t.home}</span></button>
+        <div className="assistant-side-tools" role="navigation" aria-label={a.t}>
+          {tools.map((tool, i) => <button key={tool.label} className={`assistant-tool ${i === activeTool ? "active" : ""}`} onClick={() => chooseTool(tool, i)}>
+            <span aria-hidden="true">{tool.icon}</span><span>{tool.label}</span>
+          </button>)}
+        </div>
+        <div className="assistant-side-art" aria-hidden="true"><span>🌾</span><i>🌱</i><b>🌳</b></div>
+      </aside>
+      <div className="assistant-main">
+        <div className="chat-head">
+          <div className={`assistant-mark ${a.cls}`}>{a.icon}</div>
+          <div><b>{a.t} AI</b><small>{t[a.h]}</small></div>
+          <span className="chat-account">{t.ok} <i>✓</i></span>
+        </div>
+        <div className={`assistant-banner ${a.cls}`}>
+          <div className="assistant-banner-copy">
+            <span className="eyebrow">{a.t} AI</span>
+            <h1>{t[asst === "farm" ? "farmWelcome" : "nyayaWelcome"]}</h1>
+            <p>{t[asst === "farm" ? "farmSubtitle" : "nyayaSubtitle"]}</p>
+          </div>
+          <div className={`assistant-landscape ${a.cls}`} aria-hidden="true">
+            <span className="scene-sun">☀</span><i className="scene-cloud cloud-a" /><i className="scene-cloud cloud-b" />
+            <span className="scene-hill hill-a" /><span className="scene-hill hill-b" />
+            {asst === "farm" ? <><b className="scene-tree tree-a">♣</b><b className="scene-tree tree-b">♣</b><strong className="scene-tractor">🚜</strong><em className="scene-crop">🌾</em></>
+              : <><b className="scene-court">🏛️</b><strong className="scene-statue">⚖️</strong><em className="scene-crop">🌿</em></>}
+          </div>
+          {asst === "nyaya" && <div className="rights-ribbon">“ {t.nyayaWelcome} ”</div>}
+        </div>
+        <div className={`assistant-content ${msgs.length ? "has-messages" : ""}`}>
+          {!msgs.length && <div className="assistant-quick">
+            <div className="assistant-quick-title"><div><span className="eyebrow">{t.features}</span><h2>{t.pick}</h2></div></div>
+            {composerForm}
+            <div className="assistant-topic-grid">
+              {tools.slice(1).map((tool, i) => <button key={tool.label} className="topic-card" onClick={() => chooseTool(tool, i + 1)}><span>{tool.icon}</span><b>{tool.label}</b><i>↗</i></button>)}
+            </div>
+            <div className="starter-queries"><b>{t.new}</b>{t[a.q].map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}</div>
+          </div>}
+          <div className="thread" aria-live="polite">
+            {msgs.map((m, i) => m.role === "user" ? <div key={i} className="bub me">{m.content}</div> : (
+              <div key={i} className="bub bot">
+                <span className={`badge ${m.status}`}>{m.status === "sufficient" ? "✔ " + t.ok : m.status === "partial" || m.followup ? "？ " + t.partial : "ⓘ " + t.no}</span>
+                <p>{m.content}</p>
+                {!!m.sources?.length && <div className="src"><small>{t.sources}</small>{m.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">🔗 {s.title}</a>)}</div>}
+              </div>))}
+            {busy && <div className="bub bot typing"><i /><i /><i /><span className="sr">{t.think}</span></div>}
+            {err && <p className="err" role="alert">{err}</p>}
+            <div ref={end} />
+          </div>
+          {!!msgs.length && composerForm}
+        </div>
+        <p className="note">ⓘ {t[a.n]}</p>
       </div>
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.ask} aria-label={t.ask} />
-        <button className="primary" disabled={busy || !text.trim()}>{t.send} ➤</button>
-      </form>
-      <p className="note">ⓘ {t[a.n]}</p>
     </section>
   );
 }
