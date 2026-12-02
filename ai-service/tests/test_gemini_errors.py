@@ -4,6 +4,8 @@ Uses httpx.MockTransport so no real network calls are made.
 """
 from __future__ import annotations
 
+import base64
+import json
 import httpx
 import pytest
 
@@ -134,3 +136,36 @@ def test_gemini_timeout_exhausts_retry_and_raises_unavailable():
     assert exc_info.value.http_status == 503
     assert exc_info.value.code == "LLM_UNAVAILABLE"
     assert exc_info.value.retryable is True
+
+
+def test_gemini_image_request_includes_base64_inline_data():
+    captured_payload = {}
+    image = b"\x89PNG\r\n\x1a\nimage"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured_payload.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "Leaf analysis"}]}}]},
+        )
+
+    service = GeminiLLMService(
+        api_key="fake-key",
+        model="gemini-2.0-flash",
+        transport=httpx.MockTransport(handler),
+        retry_backoff=0.0,
+    )
+    answer = service.generate_with_image(
+        "system prompt",
+        "analyze this",
+        image,
+        "image/png",
+        language="en",
+    )
+
+    image_part = captured_payload["contents"][0]["parts"][1]["inlineData"]
+    assert answer == "Leaf analysis"
+    assert image_part == {
+        "mimeType": "image/png",
+        "data": base64.b64encode(image).decode("ascii"),
+    }

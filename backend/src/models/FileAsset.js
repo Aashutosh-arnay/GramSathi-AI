@@ -24,6 +24,12 @@ const fileAssetSchema = new mongoose.Schema(
       unique: true,
       match: /^[0-9a-f-]{36}$/i,
     },
+    storageProvider: {
+      type: String,
+      enum: ["local", "s3"],
+      default: "local",
+      required: true,
+    },
     mimeType: {
       type: String,
       required: true,

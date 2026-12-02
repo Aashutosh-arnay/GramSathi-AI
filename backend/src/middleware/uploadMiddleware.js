@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const { randomUUID } = require("node:crypto");
 const multer = require("multer");
-const { uploadDirectory } = require("../services/fileStorage.service");
+const { stagingDirectory } = require("../services/fileStorage.service");
 
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 const allowedMimeTypes = new Set([
@@ -11,10 +11,10 @@ const allowedMimeTypes = new Set([
   "application/pdf",
 ]);
 
-fs.mkdirSync(uploadDirectory, { recursive: true, mode: 0o700 });
+fs.mkdirSync(stagingDirectory, { recursive: true, mode: 0o700 });
 
 const storage = multer.diskStorage({
-  destination: uploadDirectory,
+  destination: stagingDirectory,
   filename(req, file, callback) {
     callback(null, randomUUID());
   },

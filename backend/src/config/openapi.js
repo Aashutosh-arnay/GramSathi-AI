@@ -66,10 +66,10 @@ module.exports = {
     "/ready": {
       get: {
         tags: ["System"],
-        summary: "Check MongoDB readiness",
+        summary: "Check MongoDB and AI-service readiness",
         responses: {
-          "200": { description: "Database is connected" },
-          "503": { description: "Database is not ready" },
+          "200": { description: "Database and AI service are ready" },
+          "503": { description: "Database or AI service is not ready" },
         },
       },
     },
@@ -287,11 +287,32 @@ module.exports = {
     "/api/farmsathi/diagnose": {
       post: {
         tags: ["FarmSathi"],
-        summary: "Image diagnosis (currently unavailable)",
-        description: "The current AI service does not support image attachments; this route returns 501 until that contract is implemented.",
+        summary: "Analyze an uploaded crop image",
+        description: "Send the fileId returned by POST /api/files. The file must belong to the caller and be an image no larger than 10 MB.",
         security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["conversationId", "fileId"],
+                properties: {
+                  conversationId: { type: "string" },
+                  fileId: { type: "string" },
+                  message: { type: "string", maxLength: 2000 },
+                  language: { type: "string", enum: ["en", "hi"] },
+                  context: { type: "object" },
+                },
+              },
+            },
+          },
+        },
         responses: {
-          "501": { description: "AI attachment processing is unsupported" },
+          "200": { description: "Image analysis and saved conversation messages" },
+          "404": { description: "Conversation or file not found" },
+          "413": { description: "Image exceeds the analysis limit" },
+          "415": { description: "File is not a supported image" },
         },
       },
     },
@@ -309,15 +330,37 @@ module.exports = {
           "502": { description: "AI service unavailable" },
         },
       },
-      "/api/nyayasathi/explain-document": {
-        post: {
-          tags: ["NyayaSathi"],
-          summary: "Document explanation (currently unavailable)",
-          description: "The current AI service does not support document attachments; this route returns 501 until that contract is implemented.",
-          security: [{ bearerAuth: [] }],
-          responses: {
-            "501": { description: "AI attachment processing is unsupported" },
+    },
+    "/api/nyayasathi/explain-document": {
+      post: {
+        tags: ["NyayaSathi"],
+        summary: "Explain an uploaded legal PDF",
+        description: "Send the fileId returned by POST /api/files. The PDF must belong to the caller and be no larger than 25 MB; scanned PDFs are not supported.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["conversationId", "fileId"],
+                properties: {
+                  conversationId: { type: "string" },
+                  fileId: { type: "string" },
+                  message: { type: "string", maxLength: 2000 },
+                  language: { type: "string", enum: ["en", "hi"] },
+                  context: { type: "object" },
+                },
+              },
+            },
           },
+        },
+        responses: {
+          "200": { description: "Document explanation, legal disclaimer, and saved messages" },
+          "404": { description: "Conversation or file not found" },
+          "413": { description: "PDF exceeds the analysis limit" },
+          "415": { description: "File is not a PDF" },
+          "422": { description: "PDF is encrypted, malformed, scanned, or otherwise unsupported" },
         },
       },
     },

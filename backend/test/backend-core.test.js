@@ -378,7 +378,7 @@ test("file uploads reject content with a forged image MIME type", async () => {
   assert.match(response.body.message, /content does not match/i);
 });
 
-test("attachment-dependent AI endpoints report unsupported service capability", async () => {
+test("media analysis endpoints validate identifiers before upstream processing", async () => {
   const token = jwt.sign(
     { userId: new mongoose.Types.ObjectId().toString() },
     process.env.JWT_SECRET
@@ -387,9 +387,9 @@ test("attachment-dependent AI endpoints report unsupported service capability", 
   const diagnose = await post("/api/farmsathi/diagnose", {}, headers);
   const explain = await post("/api/nyayasathi/explain-document", {}, headers);
 
-  assert.equal(diagnose.statusCode, 501);
-  assert.equal(explain.statusCode, 501);
-  assert.equal(diagnose.body.code, "AI_ATTACHMENTS_UNSUPPORTED");
+  assert.equal(diagnose.statusCode, 400);
+  assert.equal(explain.statusCode, 400);
+  assert.match(diagnose.body.message, /conversationId/i);
 });
 
 test("unmatched routes return a request-correlated 404", async () => {

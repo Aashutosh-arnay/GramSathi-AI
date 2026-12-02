@@ -5,7 +5,10 @@ const Conversation = require("../models/conversation");
 const FileAsset = require("../models/FileAsset");
 const { parsePagination } = require("../utils/pagination");
 const {
-  getStoredFilePath,
+  storageProvider,
+  cleanupTemporaryFile,
+  persistUploadedFile,
+  getStoredFileStream,
   removeStoredFile,
 } = require("../services/fileStorage.service");
 const { hasAllowedSignature } = require("../middleware/uploadMiddleware");
@@ -29,7 +32,7 @@ const sanitizeOriginalName = (originalName) => {
 
 const cleanupUpload = async (file) => {
   if (!file) return;
-  await removeStoredFile(file.filename);
+  await cleanupTemporaryFile(file.path);
 };
 
 const createFile = async (req, res, next) => {
@@ -37,6 +40,7 @@ const createFile = async (req, res, next) => {
     return res.status(400).json({ success: false, message: "A file is required" });
   }
 
+  let persistedProvider;
   try {
     await fs.promises.chmod(req.file.path, 0o600);
     if (!(await hasAllowedSignature(req.file.path, req.file.mimetype))) {
@@ -69,11 +73,18 @@ const createFile = async (req, res, next) => {
       conversationId = conversation._id;
     }
 
+    persistedProvider = await persistUploadedFile({
+      storageName: req.file.filename,
+      sourcePath: req.file.path,
+      mimeType: req.file.mimetype,
+    });
+
     const file = await FileAsset.create({
       user: req.userId,
       conversation: conversationId,
       originalName: sanitizeOriginalName(req.file.originalname),
       storageName: req.file.filename,
+      storageProvider: persistedProvider,
       mimeType: req.file.mimetype,
       size: req.file.size,
     });
@@ -84,6 +95,13 @@ const createFile = async (req, res, next) => {
       file: serializeFile(file),
     });
   } catch (error) {
+    if (persistedProvider) {
+      try {
+        await removeStoredFile(persistedProvider, req.file.filename);
+      } catch (storageCleanupError) {
+        console.error("Persisted upload cleanup failed:", storageCleanupError.message);
+      }
+    }
     try {
       await cleanupUpload(req.file);
     } catch (cleanupError) {
@@ -154,24 +172,13 @@ const downloadFile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "File not found" });
     }
 
-    const filePath = getStoredFilePath(file.storageName);
-    try {
-      await fs.promises.access(filePath, fs.constants.R_OK);
-    } catch (error) {
-      if (error.code === "ENOENT") {
-        return res.status(404).json({ success: false, message: "Stored file content not found" });
-      }
-      throw error;
-    }
-
-    return res.download(filePath, file.originalName, {
-      headers: {
-        "Content-Type": file.mimeType,
-        "X-Content-Type-Options": "nosniff",
-      },
-    }, (error) => {
-      if (error) next(error);
-    });
+    const fileStream = await getStoredFileStream(file.storageProvider, file.storageName);
+    res.type(file.mimeType);
+    res.attachment(file.originalName);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Length", file.size);
+    fileStream.on("error", next);
+    return fileStream.pipe(res);
   } catch (error) {
     return next(error);
   }
@@ -191,7 +198,7 @@ const deleteFile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "File not found" });
     }
 
-    const removed = await removeStoredFile(file.storageName);
+    const removed = await removeStoredFile(file.storageProvider, file.storageName);
     if (!removed) {
       console.warn(`Stored file content missing for asset ${file._id}`);
     }

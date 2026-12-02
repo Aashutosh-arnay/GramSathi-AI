@@ -130,7 +130,6 @@ def test_input_limits_and_validation_error_format():
 
 
 def test_end_to_end_429_and_503_from_gemini(ingested_chroma=None):
-    from app.farmsathi.knowledge_base import get_farmsathi_collection
     from app.core.config import Settings
 
     # Use fixtures chroma via test_farmsathi fixture style or mock retrieval to return 1 chunk
@@ -161,7 +160,9 @@ def test_end_to_end_429_and_503_from_gemini(ingested_chroma=None):
         "context": {"state": "Bihar", "crop": "Wheat"},
     }
 
-    with patch("app.farmsathi.service.RetrievalService.search", return_value=fake_chunks):
+    with patch("app.farmsathi.service.get_embedding_service", return_value=object()), \
+         patch("app.farmsathi.service.get_farmsathi_collection", return_value=object()), \
+         patch("app.farmsathi.service.RetrievalService.search", return_value=fake_chunks):
         # 429 -> LLM_RATE_LIMITED
         svc_429 = GeminiLLMService(
             api_key="fake-key",
@@ -305,29 +306,41 @@ def test_chat_processing_runs_off_the_event_loop_thread(
 
 def test_logging_never_emits_message_history_or_secrets(caplog):
     from app.core.config import Settings
+    from app.schemas.chat_schema import AnswerStatus, ChatResponse, ResponseMetadata
 
     secret_msg = "TOP_SECRET_USER_QUESTION_98765"
     secret_hist = "TOP_SECRET_HISTORY_54321"
     secret_key = "SUPER_SECRET_API_KEY_11111"
+    response = ChatResponse(
+        requestId="req-log-check",
+        answer="Safe test response.",
+        language="en",
+        answerStatus=AnswerStatus.supported,
+        metadata=ResponseMetadata(service="farmsathi"),
+    )
 
     with patch("app.core.security.get_settings") as mock_sec:
         mock_sec.return_value = Settings(ai_service_api_key=secret_key, env="development")
         client = TestClient(app)
 
         with caplog.at_level(logging.INFO):
-            r = client.post(
-                "/api/v1/farmsathi/chat",
-                headers={"AI-Service-Api-Key": secret_key},
-                json={
-                    "requestId": "req-log-check",
-                    "conversationId": "conv-log",
-                    "message": secret_msg,
-                    "language": "en",
-                    "history": [{"role": "user", "content": secret_hist}],
-                    "context": {"state": "UP", "crop": "Wheat"},
-                },
-            )
-            assert r.status_code == 200
+            with patch(
+                "app.api.routes.farmsathi.process_farmsathi_chat",
+                return_value=response,
+            ):
+                r = client.post(
+                    "/api/v1/farmsathi/chat",
+                    headers={"AI-Service-Api-Key": secret_key},
+                    json={
+                        "requestId": "req-log-check",
+                        "conversationId": "conv-log",
+                        "message": secret_msg,
+                        "language": "en",
+                        "history": [{"role": "user", "content": secret_hist}],
+                        "context": {"state": "UP", "crop": "Wheat"},
+                    },
+                )
+                assert r.status_code == 200
 
     all_logs = "\n".join(rec.getMessage() for rec in caplog.records)
     assert "req-log-check" in all_logs

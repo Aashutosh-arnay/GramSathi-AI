@@ -4,8 +4,8 @@ const router = express.Router();
 
 const { protect } = require("../middleware/authMiddleware");
 const {
-    attachmentProcessingUnavailable,
-} = require("../controllers/unsupportedMedia.controller");
+    analyzeFarmSathiImageController,
+} = require("../controllers/mediaAnalysis.controller");
 
 const {
     askFarmSathiController
@@ -13,6 +13,6 @@ const {
 
 router.post("/chat", protect, askFarmSathiController);
 router.post("/ask", protect, askFarmSathiController);
-router.post("/diagnose", protect, attachmentProcessingUnavailable);
+router.post("/diagnose", protect, analyzeFarmSathiImageController);
 
 module.exports = router;

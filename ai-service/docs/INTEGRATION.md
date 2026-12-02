@@ -24,7 +24,7 @@ For the browser-to-backend request, use `POST /api/farmsathi/ask` or `POST /api/
 
 ## 2. Recommended Node.js Timeout
 
-Set the HTTP client timeout in Node.js (e.g. `axios` / `fetch`) to **at least `50000` ms (50 seconds)**:
+Set the HTTP client timeout in Node.js (e.g. `axios` / `fetch`) to **at least `120000` ms (120 seconds)** for media requests:
 - Gemini REST timeout per attempt: `20s`
 - Automatic retry on `5xx` / timeout: `1` retry + `0.5s` backoff (up to ~`40.5s` worst-case LLM time)
 - Local embedding + Chroma retrieval overhead: ~`1–3s`
@@ -38,7 +38,13 @@ Set the HTTP client timeout in Node.js (e.g. `axios` / `fetch`) to **at least `5
 | `GET` | `/health` | None | Liveness probe |
 | `GET` | `/api/v1/meta/states` | `AI-Service-Api-Key` | Canonical list of 36 Indian States & UTs |
 | `POST` | `/api/v1/farmsathi/chat` | `AI-Service-Api-Key` | Agricultural Q&A (Hindi / English) |
+| `POST` | `/api/v1/farmsathi/diagnose` | `AI-Service-Api-Key` | Multipart image diagnosis; JPEG/PNG/WebP up to 10 MB |
 | `POST` | `/api/v1/nyayasathi/chat` | `AI-Service-Api-Key` | Legal information Q&A (Hindi / English) |
+| `POST` | `/api/v1/nyayasathi/explain-document` | `AI-Service-Api-Key` | Multipart PDF explanation; up to 25 MB and 50 pages |
+
+The browser must not call these AI-service endpoints directly. First upload a file to `POST /api/files` on the Node backend, then send the returned `file.id` with `conversationId` to `/api/farmsathi/diagnose` or `/api/nyayasathi/explain-document`. The backend verifies ownership and streams the stored object to this internal service. The AI-service multipart contract uses `requestId`, `conversationId`, `message`, `language`, optional module context fields, and a `file` part.
+
+FarmSathi sends the validated image to Gemini vision. NyayaSathi extracts selectable text from the PDF and sends that text to Gemini; password-protected, scanned/OCR-only, malformed, over-50-page, or over-100,000-character documents are rejected with an explicit error. The service does not silently truncate document contents. Production requires `LLM_PROVIDER=gemini`, a configured `LLM_API_KEY`, a pinned `LLM_MODEL`, and an internal API key of at least 32 characters. Obtain user consent before forwarding media/text to Gemini.
 
 ---
 
@@ -75,7 +81,7 @@ Call `GET /api/v1/meta/states` to populate state dropdowns in React.
 - `message`: 1–2000 characters
 - `language`: `"hi"` or `"en"` only
 - `history`: truncated to the last 6 messages
-- `attachments`: must be `[]` (non-empty arrays return HTTP `422`)
+- `attachments`: must be `[]` on chat endpoints (media is processed only through the dedicated multipart endpoints above)
 
 ### Response (`200 OK`)
 

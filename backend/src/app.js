@@ -13,6 +13,7 @@ const nyayaSathiRoutes = require("./routes/nyayasathi.routes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 const fileRoutes = require("./routes/fileRoutes");
 const openApiDocument = require("./config/openapi");
+const { checkAIServiceReadiness } = require("./services/ai.service");
 
 const app = express();
 const configuredOrigins = (process.env.CORS_ORIGINS || "")
@@ -106,12 +107,17 @@ app.get("/", (req, res) => {
 app.get("/health", (req, res) => {
   res.status(200).json({ success: true, status: "ok" });
 });
-app.get("/ready", (req, res) => {
-  const ready = mongoose.connection.readyState === 1;
+app.get("/ready", async (req, res) => {
+  const databaseReady = mongoose.connection.readyState === 1;
+  const aiServiceReady = await checkAIServiceReadiness();
+  const ready = databaseReady && aiServiceReady;
   return res.status(ready ? 200 : 503).json({
     success: ready,
     status: ready ? "ready" : "not_ready",
-    checks: { database: ready ? "connected" : "disconnected" },
+    checks: {
+      database: databaseReady ? "connected" : "disconnected",
+      aiService: aiServiceReady ? "ready" : "unavailable",
+    },
   });
 });
 
