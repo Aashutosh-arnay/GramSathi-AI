@@ -14,6 +14,12 @@ This document describes how the **Node.js + Express** backend communicates with 
 - **Important:** `AI_SERVICE_API_KEY` is an internal service-to-service secret. **Never** reuse the user-facing JWT secret, and never expose this key to the React frontend.
 - **Data Ownership Rule:** The AI service is **stateless** with respect to user accounts and MongoDB. Node.js verifies the user's JWT, validates conversation ownership, saves user messages and AI responses (`answer`, `answerStatus`, `sources`, `disclaimer`, `metadata`) to **MongoDB**, and returns the final response to React.
 
+The Node.js backend reads `AI_SERVICE_URL` and `AI_SERVICE_API_KEY` from its environment. Start from `backend/.env.example`; for protected deployments, `AI_SERVICE_API_KEY` must match the key configured in `ai-service/.env`. The browser must use the Node.js API with the user's JWT and must never receive the internal AI-service key.
+
+Create a conversation with `POST /api/conversations` before sending a chat request. Send its `conversation._id` as `conversationId` to the corresponding Node.js chat route. The backend verifies ownership and module, loads recent history from MongoDB, calls the AI service, and saves both messages after a successful response.
+
+For the browser-to-backend request, use `POST /api/farmsathi/ask` or `POST /api/nyayasathi/ask` with the user's `Authorization: Bearer <JWT>` header and a JSON body containing `conversationId`, `question` (or `message`), `language`, and the module's `context`. The backend maps this to the versioned AI-service endpoint and returns its answer, citations, status, disclaimer, and `conversationId`.
+
 ---
 
 ## 2. Recommended Node.js Timeout
