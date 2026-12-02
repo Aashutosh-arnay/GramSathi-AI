@@ -103,9 +103,22 @@ def _extract_asked_sections(message: str) -> list[str]:
 
 
 def _section_in_chunks(section_token: str, chunks: list[RetrievedChunk]) -> bool:
+    section_token = section_token.lower()
     for c in chunks:
         sec_meta = str((c.metadata or {}).get("section_number", "")).lower()
-        if section_token in sec_meta or section_token in c.text.lower():
+        metadata_sections = {
+            section.lower() for section in _SECTION_PATTERN.findall(sec_meta)
+        }
+        if metadata_sections:
+            if section_token in metadata_sections:
+                return True
+        elif sec_meta.strip() == section_token:
+            return True
+
+        text_sections = {
+            section.lower() for section in _SECTION_PATTERN.findall(c.text)
+        }
+        if section_token in text_sections:
             return True
     return False
 

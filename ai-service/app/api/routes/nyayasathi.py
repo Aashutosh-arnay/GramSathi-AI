@@ -5,6 +5,7 @@ import logging
 import time
 
 from fastapi import APIRouter, Depends
+from starlette.concurrency import run_in_threadpool
 
 from app.core.exceptions import AIServiceError
 from app.core.security import require_api_key
@@ -34,7 +35,7 @@ async def nyayasathi_chat(request: NyayaSathiChatRequest) -> ChatResponse:
     """Full legal RAG pipeline: classify → jurisdiction-filter → retrieve → generate."""
     t0 = time.perf_counter()
     try:
-        resp = process_nyayasathi_chat(request)
+        resp = await run_in_threadpool(process_nyayasathi_chat, request)
     except AIServiceError as exc:
         latency_ms = int((time.perf_counter() - t0) * 1000)
         logger.warning(

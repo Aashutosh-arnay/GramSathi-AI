@@ -1,7 +1,10 @@
 """API contract tests: error codes, state normalization, input limits, and logging."""
 from __future__ import annotations
 
+import asyncio
+import importlib
 import logging
+import threading
 from unittest.mock import patch
 
 import httpx
@@ -190,6 +193,109 @@ def test_end_to_end_429_and_503_from_gemini(ingested_chroma=None):
         assert r503.status_code == 503
         assert r503.json()["error"]["code"] == "LLM_UNAVAILABLE"
         assert r503.json()["error"]["retryable"] is True
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "service_module", "collection_accessor", "message", "context"),
+    [
+        (
+            "/api/v1/farmsathi/chat",
+            "app.farmsathi.service",
+            "get_farmsathi_collection",
+            "When should wheat be sown?",
+            {"state": "Bihar", "crop": "Wheat"},
+        ),
+        (
+            "/api/v1/nyayasathi/chat",
+            "app.nyayasathi.service",
+            "get_nyayasathi_collection",
+            "How can I file a consumer complaint?",
+            {"state": "Bihar"},
+        ),
+    ],
+)
+def test_retrieval_failure_returns_503_instead_of_insufficient_information(
+    endpoint, service_module, collection_accessor, message, context
+):
+    client = TestClient(app)
+    payload = {
+        "requestId": "req-retrieval-error",
+        "conversationId": "conv-1",
+        "message": message,
+        "language": "en",
+        "context": context,
+    }
+
+    with patch(f"{service_module}.get_embedding_service", return_value=object()), \
+         patch(f"{service_module}.{collection_accessor}", return_value=object()), \
+         patch(
+             "app.services.retrieval_service.RetrievalService.search",
+             side_effect=RuntimeError("Chroma is unavailable"),
+         ):
+        response = client.post(endpoint, json=payload)
+
+    assert response.status_code == 503
+    assert response.json()["requestId"] == "req-retrieval-error"
+    assert response.json()["error"]["code"] == "RETRIEVAL_UNAVAILABLE"
+    assert response.json()["error"]["retryable"] is True
+
+
+@pytest.mark.parametrize(
+    ("module_name", "endpoint_name", "processor_name", "request_model", "service_name"),
+    [
+        (
+            "app.api.routes.farmsathi",
+            "farmsathi_chat",
+            "process_farmsathi_chat",
+            "FarmSathiChatRequest",
+            "farmsathi",
+        ),
+        (
+            "app.api.routes.nyayasathi",
+            "nyayasathi_chat",
+            "process_nyayasathi_chat",
+            "NyayaSathiChatRequest",
+            "nyayasathi",
+        ),
+    ],
+)
+def test_chat_processing_runs_off_the_event_loop_thread(
+    module_name, endpoint_name, processor_name, request_model, service_name
+):
+    schema = importlib.import_module("app.schemas.chat_schema")
+    endpoint_module = importlib.import_module(module_name)
+    request = getattr(schema, request_model)(
+        requestId="req-thread-test",
+        conversationId="conv-1",
+        message="test question",
+    )
+    response = schema.ChatResponse(
+        requestId=request.requestId,
+        answer="test answer",
+        language="en",
+        answerStatus=schema.AnswerStatus.supported,
+        metadata=schema.ResponseMetadata(service=service_name),
+    )
+    worker_thread_ids = []
+
+    def process_request(_request):
+        worker_thread_ids.append(threading.get_ident())
+        return response
+
+    async def invoke_endpoint():
+        event_loop_thread_id = threading.get_ident()
+        result = await getattr(endpoint_module, endpoint_name)(request)
+        return result, event_loop_thread_id
+
+    with patch(
+        f"{module_name}.{processor_name}",
+        side_effect=process_request,
+    ):
+        result, event_loop_thread_id = asyncio.run(invoke_endpoint())
+
+    assert result is response
+    assert worker_thread_ids
+    assert worker_thread_ids[0] != event_loop_thread_id
 
 
 # ---------------------------------------------------------------------------

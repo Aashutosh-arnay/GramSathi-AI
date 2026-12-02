@@ -303,3 +303,20 @@ def test_hallucination_trap_does_not_confirm_fake_section():
     assert resp.answerStatus == AnswerStatus.insufficient_information
     assert "cannot verify or confirm" in resp.answer.lower()
     assert resp.disclaimer and "Disclaimer" in resp.disclaimer
+
+
+def test_section_matching_does_not_match_a_prefix_of_another_section():
+    from app.nyayasathi.service import _section_in_chunks
+    from app.services.retrieval_service import RetrievedChunk
+
+    section_ten = RetrievedChunk(
+        text="Section 10 describes the appeal process.",
+        score=0.8,
+    )
+    section_one = RetrievedChunk(
+        text="Section 1 defines the scope of this Act.",
+        score=0.8,
+    )
+
+    assert not _section_in_chunks("1", [section_ten])
+    assert _section_in_chunks("1", [section_one])

@@ -92,11 +92,7 @@ class RetrievalService:
         if where:
             query_kwargs["where"] = where
 
-        try:
-            results = self._collection.query(**query_kwargs)
-        except Exception as exc:
-            logger.warning("Chroma query failed: %s", exc)
-            return []
+        results = self._collection.query(**query_kwargs)
 
         documents: list[str] = results["documents"][0]
         distances: list[float] = results["distances"][0]

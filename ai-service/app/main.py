@@ -39,7 +39,14 @@ app = FastAPI(
     redoc_url="/redoc",
     openapi_url="/openapi.json",
 )
-
+@app.get("/")
+async def root():
+    return {
+        "message": "Welcome to GramSathi AI Services",
+        "status": "running",
+        "version": "1.0.0",
+        "modules": ["FarmSathi", "NyayaSathi"]
+    }
 # ---------------------------------------------------------------------------
 # CORS – restrict to the Node.js backend in production
 # ---------------------------------------------------------------------------
