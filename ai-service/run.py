@@ -15,6 +15,6 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.host,
         port=settings.port,
-        reload=True,
+        reload=settings.env.lower() != "production",
         log_level="info",
     )
