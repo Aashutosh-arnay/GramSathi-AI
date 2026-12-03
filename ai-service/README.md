@@ -201,5 +201,5 @@ Set in `.env` (no extra SDK package required; uses `httpx` directly). Both `LLM_
 ```env
 LLM_PROVIDER=gemini
 LLM_API_KEY=your-gemini-api-key
-LLM_MODEL=gemini-2.0-flash
+LLM_MODEL=gemini-3.5-flash-lite
 ```

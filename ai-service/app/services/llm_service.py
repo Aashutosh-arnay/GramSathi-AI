@@ -166,7 +166,7 @@ class GeminiLLMService:
     Enable with:
         LLM_PROVIDER=gemini
         LLM_API_KEY=<your-key>
-        LLM_MODEL=gemini-2.0-flash   # pin a specific model name
+        LLM_MODEL=gemini-3.5-flash-lite   # pin a supported model name
 
     Both ``LLM_API_KEY`` and ``LLM_MODEL`` are required (no alias default).
     """
