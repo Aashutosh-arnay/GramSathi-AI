@@ -1,23 +1,22 @@
-const dns = require("node:dns");
+const express = require("express");
 
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
-require("dotenv").config();
-const app = require("./src/app");
-const connectDB = require("./src/config/database");
-const PORT = process.env.PORT || 5000;
-const startServer = async () => {
-  try {
-    await connectDB();
+const app = express();
 
-    app.listen(PORT, () => {
-      console.log(
-        `GramSathi AI Server running on port ${PORT}`
-      );
+// Middleware
+app.use(express.json());
+
+// Health check API
+app.get("/api/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "GramSathi AI Backend is running!"
     });
-  } catch (error) {
-    console.error("Server startup failed:", error.message);
-    process.exit(1);
-  }
-};
+});
 
-startServer();
+// Server configuration
+const PORT = process.env.PORT || 5000;
+
+// Start server
+app.listen(PORT, () => {
+    console.log(`GramSathi AI Backend running on port ${PORT}`);
+});
