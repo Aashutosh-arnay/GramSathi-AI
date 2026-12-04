@@ -1,28 +1,47 @@
 
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PASSWORD_BYTES = 72;
+
+const isValidEmail = (email) =>
+  typeof email === "string" &&
+  email.trim().length <= 254 &&
+  EMAIL_PATTERN.test(email.trim());
 
 // @desc    Register a new user
 // @route   POST /api/auth/register
 // @access  Public
 
-const registerUser = async (req, res) => {
+const registerUser = async (req, res, next) => {
   try {
-    const { name, email, password, preferredLanguage } = req.body;
+    const { name, email, password, preferredLanguage } = req.body || {};
 
-    // Check required fields
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      name.trim().length > 80 ||
+      !isValidEmail(email) ||
+      typeof password !== "string" ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Name, email and password are required",
+        message: "A valid name, email and password are required",
       });
     }
 
-    // Validate password length
-    if (password.length < 8) {
+    if (password.length < 8 || Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters long",
+        message: "Password must be at least 8 characters and no more than 72 bytes",
+      });
+    }
+
+    if (preferredLanguage !== undefined && !["en", "hi"].includes(preferredLanguage)) {
+      return res.status(400).json({
+        success: false,
+        message: "Preferred language must be en or hi",
       });
     }
 
@@ -42,7 +61,7 @@ const registerUser = async (req, res) => {
 
     // Create new user
     const user = await User.create({
-      name,
+      name: name.trim(),
       email: normalizedEmail,
       password,
       preferredLanguage,
@@ -60,8 +79,6 @@ const registerUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Registration Error:", error);
-
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -72,28 +89,25 @@ const registerUser = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
-        message: error.message,
+        message: "Invalid account details",
       });
     }
 
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
 
-const loginUser = async (req, res) => {
+const loginUser = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     // Validate required fields
     if (
-      typeof email !== "string" ||
+      !isValidEmail(email) ||
       typeof password !== "string" ||
-      !email.trim() ||
-      !password
+      !password ||
+      Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES
     ) {
       return res.status(400).json({
         success: false,
@@ -101,7 +115,13 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Find user and explicitly include password
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Authentication configuration error",
+      });
+    }
+
     const user = await User.findOne({
       email: email.trim().toLowerCase(),
     }).select("+password");
@@ -111,14 +131,6 @@ const loginUser = async (req, res) => {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
-      });
-    }
-
-    // Check JWT configuration
-    if (!process.env.JWT_SECRET) {
-      return res.status(500).json({
-        success: false,
-        message: "Authentication configuration error",
       });
     }
 
@@ -143,16 +155,11 @@ const loginUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Login Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
-const getMe = async (req, res) => {
+const getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.userId);
 
@@ -174,28 +181,23 @@ const getMe = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Get Profile Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
 
-const updateMe = async (req, res) => {
+const updateMe = async (req, res, next) => {
   try {
-    const { name, preferredLanguage } = req.body;
+    const { name, preferredLanguage } = req.body || {};
 
     const updates = {};
 
     // Validate name
     if (name !== undefined) {
-      if (typeof name !== "string" || !name.trim()) {
+      if (typeof name !== "string" || !name.trim() || name.trim().length > 80) {
         return res.status(400).json({
           success: false,
-          message: "Name cannot be empty",
+          message: "Name must be between 1 and 80 characters",
         });
       }
 
@@ -248,25 +250,21 @@ const updateMe = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Update Profile Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
-const changePassword = async (req, res) => {
+const changePassword = async (req, res, next) => {
   try {
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body || {};
 
     // Validate required fields
     if (
       typeof currentPassword !== "string" ||
       typeof newPassword !== "string" ||
       !currentPassword ||
-      !newPassword
+      !newPassword ||
+      Buffer.byteLength(currentPassword, "utf8") > MAX_PASSWORD_BYTES
     ) {
       return res.status(400).json({
         success: false,
@@ -275,10 +273,13 @@ const changePassword = async (req, res) => {
     }
 
     // Validate new password
-    if (newPassword.length < 8) {
+    if (
+      newPassword.length < 8 ||
+      Buffer.byteLength(newPassword, "utf8") > MAX_PASSWORD_BYTES
+    ) {
       return res.status(400).json({
         success: false,
-        message: "New password must be at least 8 characters long",
+        message: "New password must be at least 8 characters and no more than 72 bytes",
       });
     }
 
@@ -318,12 +319,7 @@ const changePassword = async (req, res) => {
       message: "Password changed successfully",
     });
   } catch (error) {
-    console.error("Change Password Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 

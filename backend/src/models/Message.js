@@ -20,6 +20,38 @@ const messageSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+
+    requestId: {
+      type: String,
+    },
+
+    language: {
+      type: String,
+      enum: ["en", "hi"],
+    },
+
+    answerStatus: {
+      type: String,
+      enum: ["supported", "needs_clarification", "insufficient_information"],
+    },
+
+    sources: {
+      type: [mongoose.Schema.Types.Mixed],
+      default: undefined,
+    },
+
+    followUpQuestions: {
+      type: [String],
+      default: undefined,
+    },
+
+    disclaimer: {
+      type: String,
+    },
+
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+    },
   },
   {
     timestamps: true,
@@ -30,6 +62,7 @@ const messageSchema = new mongoose.Schema(
 messageSchema.index({
   conversation: 1,
   createdAt: 1,
+  _id: 1,
 });
 
 const Message = mongoose.model("Message", messageSchema);

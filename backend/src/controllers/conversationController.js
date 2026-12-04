@@ -1,15 +1,17 @@
 const mongoose = require("mongoose");
-const Conversation = require("../models/Conversation");
+const Conversation = require("../models/conversation");
 const Message = require("../models/Message");
 const Feedback = require("../models/Feedback");
+const FileAsset = require("../models/FileAsset");
+const { parsePagination } = require("../utils/pagination");
 
 // @desc    Create a new conversation
 // @route   POST /api/conversations
 // @access  Private
 
-const createConversation = async (req, res) => {
+const createConversation = async (req, res, next) => {
   try {
-    const { module, title } = req.body;
+    const { module, title } = req.body || {};
 
     // Validate module
     if (!["farmsathi", "nyayasathi"].includes(module)) {
@@ -22,11 +24,11 @@ const createConversation = async (req, res) => {
     // Validate optional title
     if (
       title !== undefined &&
-      (typeof title !== "string" || !title.trim())
+      (typeof title !== "string" || !title.trim() || title.trim().length > 120)
     ) {
       return res.status(400).json({
         success: false,
-        message: "Title must be a non-empty string",
+        message: "Title must be a non-empty string of at most 120 characters",
       });
     }
 
@@ -43,37 +45,51 @@ const createConversation = async (req, res) => {
       conversation,
     });
   } catch (error) {
-    console.error("Create Conversation Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
-const getConversations = async (req, res) => {
+const getConversations = async (req, res, next) => {
   try {
-    const conversations = await Conversation.find({
-      user: req.userId,
-    }).sort({ updatedAt: -1 });
+    const pagination = parsePagination(req.query);
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
+    }
+
+    const filter = { user: req.userId };
+    if (req.query.module !== undefined) {
+      if (!["farmsathi", "nyayasathi"].includes(req.query.module)) {
+        return res.status(400).json({
+          success: false,
+          message: "Module must be farmsathi or nyayasathi",
+        });
+      }
+      filter.module = req.query.module;
+    }
+
+    const [conversations, total] = await Promise.all([
+      Conversation.find(filter)
+        .sort({ updatedAt: -1, _id: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit),
+      Conversation.countDocuments(filter),
+    ]);
 
     return res.status(200).json({
       success: true,
       count: conversations.length,
+      total,
+      page: pagination.page,
+      limit: pagination.limit,
+      pages: Math.ceil(total / pagination.limit),
       conversations,
     });
   } catch (error) {
-    console.error("Get Conversations Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
-const getConversationById = async (req, res) => {
+const getConversationById = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -104,17 +120,12 @@ const getConversationById = async (req, res) => {
       conversation,
     });
   } catch (error) {
-    console.error("Get Conversation Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
 
-const deleteConversation = async (req, res) => {
+const deleteConversation = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -149,6 +160,11 @@ const deleteConversation = async (req, res) => {
       conversation: conversation._id,
     });
 
+    await FileAsset.updateMany(
+      { conversation: conversation._id, user: req.userId },
+      { $set: { conversation: null } }
+    );
+
     // Delete conversation
     await Conversation.deleteOne({
       _id: conversation._id,
@@ -160,12 +176,7 @@ const deleteConversation = async (req, res) => {
       message: "Conversation deleted successfully",
     });
   } catch (error) {
-    console.error("Delete Conversation Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
