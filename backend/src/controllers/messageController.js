@@ -1,16 +1,17 @@
 
 const mongoose = require("mongoose");
-const Conversation = require("../models/Conversation");
+const Conversation = require("../models/conversation");
 const Message = require("../models/Message");
+const { parsePagination } = require("../utils/pagination");
 
 // @desc    Add a user message to a conversation
 // @route   POST /api/conversations/:id/messages
 // @access  Private
 
-const addMessage = async (req, res) => {
+const addMessage = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { content } = req.body;
+    const { content } = req.body || {};
 
     // Validate conversation ID
     if (!mongoose.isValidObjectId(id)) {
@@ -68,16 +69,11 @@ const addMessage = async (req, res) => {
       data: message,
     });
   } catch (error) {
-    console.error("Add Message Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 
-const getMessages = async (req, res) => {
+const getMessages = async (req, res, next) => {
   try {
     const { id } = req.params;
 
@@ -102,23 +98,31 @@ const getMessages = async (req, res) => {
       });
     }
 
-    // Retrieve messages in chronological order
-    const messages = await Message.find({
-      conversation: conversation._id,
-    }).sort({ createdAt: 1 });
+    const pagination = parsePagination(req.query, 50);
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
+    }
+
+    const filter = { conversation: conversation._id };
+    const [messages, total] = await Promise.all([
+      Message.find(filter)
+        .sort({ createdAt: 1, _id: 1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit),
+      Message.countDocuments(filter),
+    ]);
 
     return res.status(200).json({
       success: true,
       count: messages.length,
+      total,
+      page: pagination.page,
+      limit: pagination.limit,
+      pages: Math.ceil(total / pagination.limit),
       messages,
     });
   } catch (error) {
-    console.error("Get Messages Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    return next(error);
   }
 };
 

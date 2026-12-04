@@ -1,28 +1,38 @@
 
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 
 const protect = (req, res, next) => {
-  try {
-    const authHeader = req.headers.authorization;
+  if (!process.env.JWT_SECRET) {
+    return res.status(500).json({
+      success: false,
+      message: "Authentication configuration error",
+    });
+  }
 
-    // Check authorization header
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  const match = /^Bearer\s+([^\s]+)$/i.exec(req.headers.authorization || "");
+  if (!match) {
+    return res.status(401).json({
+      success: false,
+      message: "Not authorized. Token missing.",
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(match[1], process.env.JWT_SECRET);
+    if (
+      typeof decoded !== "object" ||
+      !decoded.userId ||
+      !mongoose.isValidObjectId(decoded.userId)
+    ) {
       return res.status(401).json({
         success: false,
-        message: "Not authorized. Token missing.",
+        message: "Not authorized. Invalid or expired token.",
       });
     }
 
-    // Extract token
-    const token = authHeader.split(" ")[1];
-
-    // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Attach user ID to request
     req.userId = decoded.userId;
-
-    next();
+    return next();
   } catch (error) {
     return res.status(401).json({
       success: false,
