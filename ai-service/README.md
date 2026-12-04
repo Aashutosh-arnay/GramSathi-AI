@@ -5,7 +5,9 @@ Internal Python + FastAPI service powering two AI modules:
 | Module | Endpoint | Status | Purpose |
 |---|---|---|---|
 | **FarmSathi AI** | `POST /api/v1/farmsathi/chat` | ✅ Phase B (RAG) | Agricultural assistant for Indian farmers |
+| **FarmSathi AI** | `POST /api/v1/farmsathi/diagnose` | ✅ Gemini vision | Analyze JPEG/PNG/WebP crop images (10 MB maximum) |
 | **NyayaSathi AI** | `POST /api/v1/nyayasathi/chat` | ✅ Phase C (Legal RAG) | Legal-information assistant for Indian citizens |
+| **NyayaSathi AI** | `POST /api/v1/nyayasathi/explain-document` | ✅ PDF extraction + Gemini | Explain selectable-text PDFs (25 MB, 50 pages maximum) |
 
 > Both modules support **Hindi and English** and are designed to plug into the GramSathi AI Node.js + React platform.
 
@@ -84,6 +86,8 @@ By default, `.env.example` uses:
 - `LLM_PROVIDER=mock` (no API key needed; assembles answers from retrieved chunks)
 - `ENV=development` (set `ENV=production` and a strong `AI_SERVICE_API_KEY` before deploying; production refuses to start if `AI_SERVICE_API_KEY` is empty)
 
+In production also set `LLM_PROVIDER=gemini`, `LLM_API_KEY`, and a pinned `LLM_MODEL`. The service rejects the mock provider in production. `GET /ready` reports 503 until both knowledge bases load. OCR-only/scanned PDFs, password-protected PDFs, and files over the stated limits are rejected rather than silently truncated.
+
 ---
 
 ## Knowledge Base Ingestion (FarmSathi)
@@ -155,11 +159,12 @@ python -m app.nyayasathi.ingest --rebuild
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-The service starts at **http://localhost:8000**.
+The command above is for development. For production, set `ENV=production` with the required Gemini and service-key settings, then run `python run.py`; reload is disabled automatically. The service starts at **http://localhost:8000**.
 
 | URL | Description |
 |---|---|
 | `GET  /health` | Liveness probe |
+| `GET  /ready` | Readiness probe; 503 until both knowledge bases load |
 | `GET  /docs` | Swagger UI (interactive API docs) |
 | `GET  /redoc` | ReDoc API docs |
 | `GET  /openapi.json` | OpenAPI schema |
@@ -185,7 +190,7 @@ AI-Service-Api-Key: <value of AI_SERVICE_API_KEY>
 ```
 
 This key is **separate** from the user JWT managed by the Node.js backend.  
-In `ENV=development`, leaving `AI_SERVICE_API_KEY=` empty skips auth. In `ENV=production`, an empty key causes the server to exit on startup.
+In `ENV=development`, leaving `AI_SERVICE_API_KEY=` empty skips auth. In `ENV=production`, the service requires an internal key of at least 32 characters plus Gemini credentials and disables interactive API documentation. The AI service is internal-only; it does not enable browser CORS.
 
 ---
 
@@ -196,5 +201,5 @@ Set in `.env` (no extra SDK package required; uses `httpx` directly). Both `LLM_
 ```env
 LLM_PROVIDER=gemini
 LLM_API_KEY=your-gemini-api-key
-LLM_MODEL=gemini-2.0-flash
+LLM_MODEL=gemini-3.5-flash-lite
 ```

@@ -11,6 +11,7 @@ Add more providers by registering them in ``_build_provider``.
 """
 from __future__ import annotations
 
+import base64
 import logging
 import textwrap
 from functools import lru_cache
@@ -38,6 +39,18 @@ class LLMService(Protocol):
         language: str = "en",
     ) -> str:
         """Return a plain-text answer given *system_prompt* and *user_message*."""
+        ...
+
+    def generate_with_image(
+        self,
+        system_prompt: str,
+        user_message: str,
+        image_bytes: bytes,
+        mime_type: str,
+        *,
+        language: str = "en",
+    ) -> str:
+        """Return a plain-text answer grounded in the supplied image."""
         ...
 
 
@@ -127,6 +140,20 @@ class MockLLMService:
             f"{closing}"
         )
 
+    def generate_with_image(
+        self,
+        system_prompt: str,
+        user_message: str,
+        image_bytes: bytes,
+        mime_type: str,
+        *,
+        language: str = "en",
+    ) -> str:
+        return (
+            f"{self._BANNER}\n\n"
+            "Image analysis requires LLM_PROVIDER=gemini with a configured vision-capable model."
+        )
+
 
 # ---------------------------------------------------------------------------
 # Gemini provider stub
@@ -139,7 +166,7 @@ class GeminiLLMService:
     Enable with:
         LLM_PROVIDER=gemini
         LLM_API_KEY=<your-key>
-        LLM_MODEL=gemini-2.0-flash   # pin a specific model name
+        LLM_MODEL=gemini-3.5-flash-lite   # pin a supported model name
 
     Both ``LLM_API_KEY`` and ``LLM_MODEL`` are required (no alias default).
     """
@@ -182,6 +209,39 @@ class GeminiLLMService:
         *,
         language: str = "en",
     ) -> str:
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": user_message}]}],
+        }
+        return self._generate_payload(payload)
+
+    def generate_with_image(
+        self,
+        system_prompt: str,
+        user_message: str,
+        image_bytes: bytes,
+        mime_type: str,
+        *,
+        language: str = "en",
+    ) -> str:
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{
+                "role": "user",
+                "parts": [
+                    {"text": user_message},
+                    {
+                        "inlineData": {
+                            "mimeType": mime_type,
+                            "data": base64.b64encode(image_bytes).decode("ascii"),
+                        }
+                    },
+                ],
+            }],
+        }
+        return self._generate_payload(payload)
+
+    def _generate_payload(self, payload: dict) -> str:
         import time
 
         import httpx
@@ -193,10 +253,6 @@ class GeminiLLMService:
         )
 
         url = self._ENDPOINT.format(model=self._model_name)
-        payload = {
-            "systemInstruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_message}]}],
-        }
         headers = {
             "Content-Type": "application/json",
             "X-goog-api-key": self._api_key,
