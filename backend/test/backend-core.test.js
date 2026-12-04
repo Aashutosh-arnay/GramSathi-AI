@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const { randomUUID } = require("node:crypto");
 const { after, before, test } = require("node:test");
 const authController = require("../src/controllers/authController");
+const { createConversation } = require("../src/controllers/conversationController");
 const { createFeedback } = require("../src/controllers/feedbackController");
 const { protect } = require("../src/middleware/authMiddleware");
 const { parsePagination } = require("../src/utils/pagination");
@@ -53,6 +54,35 @@ test("registration rejects passwords longer than bcrypt's safe byte limit", asyn
   }, res);
 
   assert.equal(res.statusCode, 400);
+  assert.equal(res.body.message, "Password must be no more than 72 bytes");
+});
+
+test("registration returns the documented messages for missing names and short passwords", async () => {
+  const missingName = createResponse();
+  await authController.registerUser({
+    body: { email: "test@example.com", password: "a-secure-password" },
+  }, missingName);
+  assert.equal(missingName.statusCode, 400);
+  assert.equal(missingName.body.message, "Name, email and password are required");
+
+  const shortPassword = createResponse();
+  await authController.registerUser({
+    body: { name: "Test User", email: "test@example.com", password: "short7!" },
+  }, shortPassword);
+  assert.equal(shortPassword.statusCode, 400);
+  assert.equal(shortPassword.body.message, "Password must be at least 8 characters long");
+});
+
+test("conversation title validation distinguishes blank titles from overlong titles", async () => {
+  const blank = createResponse();
+  await createConversation({ body: { module: "farmsathi", title: " " } }, blank);
+  assert.equal(blank.statusCode, 400);
+  assert.equal(blank.body.message, "Title must be a non-empty string");
+
+  const overlong = createResponse();
+  await createConversation({ body: { module: "farmsathi", title: "x".repeat(121) } }, overlong);
+  assert.equal(overlong.statusCode, 400);
+  assert.equal(overlong.body.message, "Title cannot exceed 120 characters");
 });
 
 test("registration normalizes account fields and returns only safe profile data", async () => {

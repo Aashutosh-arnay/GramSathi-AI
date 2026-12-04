@@ -352,3 +352,13 @@ button, input, select { font: inherit; }
   .quick-action-grid > button { min-height: 59px; gap: 7px; padding: 7px; }
   .dashboard-footer { font-size: 7px; }
 }
+@media (max-width: 680px) {
+  .app button { min-height: 44px; }
+  .app .welcome-controls .seg button, .app .chat-account .seg button { min-height: 44px; }
+  .app-signed-in .side-item, .app .assistant-back, .app .assistant-tool { min-height: 44px; }
+  .app .assistant-back { min-width: 44px; }
+  .app .assistant-layout .chip { min-height: 44px; }
+  .app .home-ask input { width: calc(100% - 50px); flex-basis: calc(100% - 50px); }
+  .app .home-ask button { width: 44px; height: 44px; }
+  .app .assistant-layout .composer .primary { width: 44px; min-height: 44px; }
+}

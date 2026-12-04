@@ -22,13 +22,17 @@ const createConversation = async (req, res, next) => {
     }
 
     // Validate optional title
-    if (
-      title !== undefined &&
-      (typeof title !== "string" || !title.trim() || title.trim().length > 120)
-    ) {
+    if (title !== undefined && (typeof title !== "string" || !title.trim())) {
       return res.status(400).json({
         success: false,
-        message: "Title must be a non-empty string of at most 120 characters",
+        message: "Title must be a non-empty string",
+      });
+    }
+
+    if (typeof title === "string" && title.trim().length > 120) {
+      return res.status(400).json({
+        success: false,
+        message: "Title cannot exceed 120 characters",
       });
     }
 

@@ -27,14 +27,21 @@ const registerUser = async (req, res, next) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "A valid name, email and password are required",
+        message: "Name, email and password are required",
       });
     }
 
-    if (password.length < 8 || Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) {
+    if (password.length < 8) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters and no more than 72 bytes",
+        message: "Password must be at least 8 characters long",
+      });
+    }
+
+    if (Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be no more than 72 bytes",
       });
     }
 
