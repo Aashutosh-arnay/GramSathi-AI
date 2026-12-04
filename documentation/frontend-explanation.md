@@ -200,7 +200,7 @@ An internationalization library becomes more valuable with many languages, plura
 
 ## 8. API layer and demo mode
 
-Components call functions exported by `frontend/src/api.js`, rather than building URLs and fetch options in every screen. The module centralizes the API base URL, JSON headers, bearer token, error handling, and demo fallbacks.
+Components call functions exported by `frontend/src/api.js`, rather than building URLs and fetch options in every screen. The module centralizes the API base URL, JSON headers, bearer token, error handling, and optional demo fallbacks. Live requests use the backend's auth, conversation, message-history, FarmSathi, and NyayaSathi routes. Registration is followed by login because the registration endpoint does not issue a token.
 
 ### API base URL and development proxy
 
@@ -213,9 +213,9 @@ The proxy is a development convenience; production deployments need a matching A
 
 ### Demo fallback behavior
 
-`VITE_USE_MOCK` defaults to enabled unless explicitly set to `"false"`. When enabled, the API helper uses demo behavior for requests that fail without an HTTP status (such as a network-level failure) or return HTTP 404. Other HTTP errors, including 401, 403, and 500, are surfaced instead of being silently represented as successful demo responses.
+`VITE_USE_MOCK` defaults to disabled. Set it to `"true"` only to opt in to local demo behavior. When enabled, the API helper falls back for requests that fail without an HTTP status (such as a network-level failure) or return HTTP 404. Other HTTP errors, including 401, 403, and 500, are surfaced instead of being silently represented as successful demo responses.
 
-The mock chat is illustrative, not an AI model: it uses a small set of keyword checks and returns sample responses. Mock login/register return demo user data. Do not treat demo responses or demo tokens as production authentication or authoritative information.
+Demo responses are illustrative, not AI-generated or authoritative. Mock login/register return demo user data; demo conversations are stored in browser local storage. Do not treat demo responses or demo tokens as production authentication or authoritative information.
 
 Set `VITE_USE_MOCK=false` when verifying integration with live backend endpoints. Make sure the API base URL and backend are configured before doing so.
 

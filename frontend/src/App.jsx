@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { auth, chat, history } from "./api.js";
+import { auth, chat, createConversation, history } from "./api.js";
 
 const T = {
   hi: {
@@ -60,6 +60,23 @@ const T = {
   },
 };
 const A = { farm: { icon: "🌾", cls: "farm", t: "FarmSathi", d: "farmD", h: "farmT", n: "farmN", q: "fq" }, nyaya: { icon: "⚖️", cls: "nyaya", t: "NyayaSathi", d: "nyD", h: "nyT", n: "nyN", q: "nq" } };
+const answerStatuses = {
+  supported: "sufficient",
+  needs_clarification: "partial",
+  insufficient_information: "insufficient",
+};
+const toUiMessage = (message) => ({
+  role: message.role,
+  content: message.content || "",
+  sources: message.sources || [],
+  status: message.status || answerStatuses[message.answerStatus] || "insufficient",
+  followup:
+    message.followup ??
+    (message.answerStatus === "needs_clarification" ||
+      Boolean(message.followUpQuestions?.length)),
+  followUpQuestions: message.followUpQuestions || [],
+  disclaimer: message.disclaimer || null,
+});
 
 export default function App() {
   const [lang, setLang] = useState(localStorage.getItem("gs_lang") || "hi");
@@ -67,15 +84,16 @@ export default function App() {
   const [view, setView] = useState(() => localStorage.getItem("gs_user") ? "home" : "landing");
   const [authMode, setAuthMode] = useState("login");
   const [asst, setAsst] = useState(null);
+  const [conversationId, setConversationId] = useState(null);
   const [msgs, setMsgs] = useState([]);
   const [chatDraft, setChatDraft] = useState("");
   const t = T[lang];
   useEffect(() => { localStorage.setItem("gs_lang", lang); document.documentElement.lang = lang; }, [lang]);
 
-  const enter = ({ token, user }) => { localStorage.setItem("gs_token", token); localStorage.setItem("gs_user", JSON.stringify(user)); setUser(user); setView("home"); };
-  const leave = () => { localStorage.removeItem("gs_token"); localStorage.removeItem("gs_user"); setUser(null); setMsgs([]); };
-  const open = (a, m = []) => { setAsst(a); setMsgs(m); setChatDraft(""); setView("chat"); };
-  const ask = (message, assistant) => { setAsst(assistant); setMsgs([]); setChatDraft(message); setView("chat"); };
+  const enter = ({ token, user }) => { localStorage.setItem("gs_token", token); localStorage.setItem("gs_user", JSON.stringify(user)); setUser(user); setConversationId(null); setView("home"); };
+  const leave = () => { localStorage.removeItem("gs_token"); localStorage.removeItem("gs_user"); setUser(null); setConversationId(null); setMsgs([]); setView("landing"); };
+  const open = (a, id = null, m = []) => { setAsst(a); setConversationId(id); setMsgs(m.map(toUiMessage)); setChatDraft(""); setView("chat"); };
+  const ask = (message, assistant) => { setAsst(assistant); setConversationId(null); setMsgs([]); setChatDraft(message); setView("chat"); };
   const showAuth = (mode = "login") => { setAuthMode(mode); setView("auth"); };
 
   return (
@@ -97,11 +115,11 @@ export default function App() {
         </div>
       </header>}
       <main>
-        {!user ? view === "auth" ? <Auth key={authMode} t={t} initialMode={authMode} onMode={setAuthMode} onDone={enter} onBack={() => setView("landing")} />
+        {!user ? view === "auth" ? <Auth key={authMode} t={t} lang={lang} initialMode={authMode} onMode={setAuthMode} onDone={enter} onBack={() => setView("landing")} />
           : <Landing t={t} onAuth={showAuth} />
           : view === "home" ? <Home t={t} user={user} lang={lang} setLang={setLang} onLogout={leave} onPick={(a) => open(a)} onAsk={ask} onHistory={() => setView("history")} />
-          : view === "history" ? <History t={t} onOpen={(c) => open(c.assistant, c.messages)} onBack={() => setView("home")} />
-          : <Chat key={asst + msgs.length} t={t} lang={lang} setLang={setLang} user={user} asst={asst} initial={msgs} initialPrompt={chatDraft} onBack={() => setView("home")} onHistory={() => setView("history")} onLogout={leave} />}
+          : view === "history" ? <History t={t} onOpen={(c, messages) => open(c.module === "farmsathi" ? "farm" : "nyaya", c._id, messages)} onBack={() => setView("home")} />
+          : <Chat key={`${asst}-${conversationId || "new"}`} t={t} lang={lang} setLang={setLang} user={user} asst={asst} conversationId={conversationId} initial={msgs} initialPrompt={chatDraft} onBack={() => setView("home")} onHistory={() => setView("history")} onLogout={leave} />}
       </main>
     </div>
   );
@@ -157,14 +175,14 @@ function Landing({ t, onAuth }) {
   );
 }
 
-function Auth({ t, initialMode, onMode, onDone, onBack }) {
+function Auth({ t, lang, initialMode, onMode, onDone, onBack }) {
   const reg = initialMode === "register";
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr("");
-    try { onDone(await (reg ? auth.register(f) : auth.login(f))); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+    try { onDone(await (reg ? auth.register({ ...f, preferredLanguage: lang }) : auth.login(f))); } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   return (
     <section className="auth-page">
@@ -177,7 +195,7 @@ function Auth({ t, initialMode, onMode, onDone, onBack }) {
         <div className="auth-heading"><span className="eyebrow">{reg ? t.register : t.welcome}</span><h2>{reg ? t.register : t.login}</h2><p>{reg ? t.sub : t.haveNo}</p></div>
         {reg && <label>{t.name}<input required name="name" placeholder={t.name} value={f.name} onChange={set("name")} autoComplete="name" /></label>}
         <label>{t.email}<input required name="email" type="email" placeholder={t.email} value={f.email} onChange={set("email")} autoComplete="email" /></label>
-        <label>{t.pass}<input required name="password" type="password" minLength={6} placeholder={t.pass} value={f.password} onChange={set("password")} autoComplete={reg ? "new-password" : "current-password"} /></label>
+        <label>{t.pass}<input required name="password" type="password" minLength={reg ? 8 : undefined} placeholder={t.pass} value={f.password} onChange={set("password")} autoComplete={reg ? "new-password" : "current-password"} /></label>
         {err && <p className="err" role="alert">{err}</p>}
         <button className="primary auth-submit" disabled={busy}>{busy ? "…" : reg ? t.register : t.login}<span aria-hidden="true"> →</span></button>
         <p className="auth-switch">{reg ? t.haveYes : t.haveNo} <button type="button" className="link" onClick={() => onMode(reg ? "login" : "register")}>{reg ? t.login : t.register}</button></p>
@@ -293,9 +311,10 @@ function Home({ t, user, lang, setLang, onLogout, onPick, onAsk, onHistory }) {
   );
 }
 
-function Chat({ t, lang, setLang, user, asst, initial, initialPrompt, onBack, onHistory, onLogout }) {
+function Chat({ t, lang, setLang, user, asst, conversationId: initialConversationId, initial, initialPrompt, onBack, onHistory, onLogout }) {
   const a = A[asst];
   const [msgs, setMsgs] = useState(initial);
+  const [conversationId, setConversationId] = useState(initialConversationId);
   const [text, setText] = useState(initialPrompt), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const end = useRef();
   const tools = t[asst === "farm" ? "farmTools" : "nyayaTools"];
@@ -310,10 +329,18 @@ function Chat({ t, lang, setLang, user, asst, initial, initialPrompt, onBack, on
     const next = [...msgs, { role: "user", content: message }];
     setMsgs(next); setText(""); setBusy(true); setErr("");
     try {
-      const r = await chat({ assistant: asst, message, language: lang });
-      const done = [...next, { role: "assistant", content: r.answer, sources: r.sources || [], status: r.evidence_status, followup: r.needs_followup }];
-      setMsgs(done); history.saveLocal(asst, done);
-    } catch { setErr(t.err); } finally { setBusy(false); }
+      let activeConversationId = conversationId;
+      if (!activeConversationId) {
+        const module = asst === "farm" ? "farmsathi" : "nyayasathi";
+        const conversation = await createConversation(module, message.slice(0, 120));
+        activeConversationId = conversation._id;
+        setConversationId(activeConversationId);
+      }
+      const result = await chat({ assistant: asst, conversationId: activeConversationId, message, language: lang });
+      const done = [...next, toUiMessage({ ...result, role: "assistant", content: result.answer })];
+      setMsgs(done);
+      history.saveLocal(result.conversationId || activeConversationId, asst, done);
+    } catch (error) { setErr(error.message || t.err); } finally { setBusy(false); }
   };
 
   const composerForm = <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -377,6 +404,8 @@ function Chat({ t, lang, setLang, user, asst, initial, initialPrompt, onBack, on
                 <span className={`badge ${m.status}`}>{m.status === "sufficient" ? "✔ " + t.ok : m.status === "partial" || m.followup ? "？ " + t.partial : "ⓘ " + t.no}</span>
                 <p>{m.content}</p>
                 {!!m.sources?.length && <div className="src"><small>{t.sources}</small>{m.sources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">🔗 {s.title}</a>)}</div>}
+                {!!m.followUpQuestions?.length && <div className="answer-followups">{m.followUpQuestions.map((question) => <button key={question} className="chip" onClick={() => send(question)}>{question}</button>)}</div>}
+                {m.disclaimer && <small className="answer-disclaimer">{m.disclaimer}</small>}
               </div>))}
             {busy && <div className="bub bot typing"><i /><i /><i /><span className="sr">{t.think}</span></div>}
             {err && <p className="err" role="alert">{err}</p>}
@@ -392,13 +421,34 @@ function Chat({ t, lang, setLang, user, asst, initial, initialPrompt, onBack, on
 
 function History({ t, onOpen, onBack }) {
   const [list, setList] = useState(null);
-  useEffect(() => { history.list().then(setList).catch(() => setList([])); }, []);
+  const [error, setError] = useState("");
+  const [openingId, setOpeningId] = useState(null);
+  useEffect(() => {
+    let active = true;
+    history.list()
+      .then((conversations) => { if (active) setList(conversations); })
+      .catch((requestError) => { if (active) { setError(requestError.message || t.err); setList([]); } });
+    return () => { active = false; };
+  }, [t.err]);
+  const openConversation = async (conversation) => {
+    setOpeningId(conversation._id);
+    setError("");
+    try {
+      const messages = await history.messages(conversation._id);
+      onOpen(conversation, messages);
+    } catch (requestError) {
+      setError(requestError.message || t.err);
+    } finally {
+      setOpeningId(null);
+    }
+  };
   return (
     <section className="home">
       <button className="ghost" onClick={onBack}>← {t.back}</button><h1>{t.history}</h1>
+      {error && <p className="err" role="alert">{error}</p>}
       {list && !list.length && <p className="muted">{t.empty}</p>}
       <ul className="hist">{(list || []).map((c) => (
-        <li key={c._id}><button className="card" onClick={() => onOpen(c)}><span className="ico sm">{A[c.assistant]?.icon}</span><div><b>{c.title}</b><small>{A[c.assistant]?.t} · {new Date(c.updatedAt).toLocaleDateString()}</small></div></button></li>))}
+        <li key={c._id}><button className="card" disabled={openingId === c._id} onClick={() => openConversation(c)}><span className="ico sm">{A[c.module === "farmsathi" ? "farm" : "nyaya"]?.icon}</span><div><b>{c.title}</b><small>{A[c.module === "farmsathi" ? "farm" : "nyaya"]?.t} · {new Date(c.updatedAt).toLocaleDateString()}</small></div></button></li>))}
       </ul>
     </section>
   );
