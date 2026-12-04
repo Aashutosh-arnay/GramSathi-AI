@@ -6,7 +6,7 @@ const T = {
     tag: "आपका डिजिटल ग्रामसाथी", sub: "खेती, सरकारी योजनाओं और ज़मीन-कानून की जानकारी — सरल भाषा में, भरोसेमंद स्रोतों के साथ।",
     login: "लॉग इन", register: "खाता बनाएँ", name: "आपका नाम", email: "ईमेल", pass: "पासवर्ड", haveNo: "खाता नहीं है? खाता बनाएँ", haveYes: "पहले से खाता है? लॉग इन करें",
     about: "हमारे बारे में", features: "सुविधाएँ", contact: "संपर्क", getStarted: "शुरू करें", learnMore: "और जानें", impact: "किसानों और नागरिकों के लिए भरोसेमंद AI सहायता", why: "ग्रामसाथी AI क्यों?", farmLabel: "स्मार्ट खेती, बेहतर कल", nyLabel: "अपने अधिकार जानें", farmer: "किसान", citizen: "नागरिक", welcome: "नमस्ते", dashboard: "डैशबोर्ड", quickLinks: "ज़रूरी लिंक", recent: "हाल की गतिविधि", viewAll: "सभी देखें", help: "मदद चाहिए?", voice: "वॉइस असिस्टेंट", notification: "सूचनाएँ", profile: "प्रोफ़ाइल", settings: "सेटिंग्स", schemes: "सरकारी योजनाएँ", helpline: "हेल्पलाइन", notices: "ज़रूरी सूचनाएँ", landingTitle: "ग्रामीण भारत की", growth: "प्रगति के लिए तकनीक", landingSub: "किसानों और नागरिकों के लिए स्मार्ट समाधान — AI की मदद से, आसान भाषा में।", homeTitle: "सही जानकारी। आसान भाषा में।", homeSub: "खेती, सरकारी योजनाओं और कानूनी अधिकारों के लिए भरोसेमंद मदद—एक ही जगह।", selectAssistant: "सहायक चुनें", askPlaceholder: "फसल, योजना या अपने अधिकारों के बारे में पूछें…", companions: "आपके डिजिटल साथी", quickActions: "त्वरित सेवाएँ", motto: "AI का साथ, हर गाँव के साथ", accessible: "सरल और सुलभ", popular: "लोकप्रिय सवाल", tipTitle: "काम की बात", tipText: "बेहतर सलाह के लिए फसल, गाँव और समस्या का साफ़ विवरण दें।", rightsQuote: "अपने अधिकार जानें, सशक्त बनें",
-    hello: "नमस्ते", pick: "आप किस बारे में पूछना चाहते हैं?", history: "पुरानी बातचीत", logout: "बाहर निकलें", home: "होम",
+    hello: "नमस्ते", pick: "आप किस बारे में पूछना चाहते हैं?", history: "पुरानी बातचीत", logout: "बाहर निकलें", home: "होम", startChat: "सवाल पूछें", recentEmpty: "आपकी बातचीत यहाँ दिखाई देगी।", loadingRecent: "बातचीत लोड हो रही है…",
     farmT: "खेती के सवाल", farmD: "फसल, मिट्टी, सिंचाई, खाद और रोग-कीट की सामान्य जानकारी",
     nyT: "योजना और ज़मीन-कानून", nyD: "सरकारी योजनाएँ, ज़मीन के कागज़ और आम प्रशासनिक प्रक्रियाएँ",
     ask: "अपना सवाल लिखें…", send: "भेजें", think: "जानकारी खोज रहे हैं…", sources: "स्रोत", empty: "अभी कोई बातचीत नहीं है।", back: "वापस",
@@ -34,7 +34,7 @@ const T = {
     tag: "Your digital GramSathi", sub: "Farming, government schemes and land-law information — in simple language, backed by trusted sources.",
     login: "Log in", register: "Create account", name: "Your name", email: "Email", pass: "Password", haveNo: "No account? Create one", haveYes: "Already have an account? Log in",
     about: "About", features: "Features", contact: "Contact", getStarted: "Get started", learnMore: "Learn more", impact: "Trusted AI support for farmers and citizens", why: "Why GramSathi AI?", farmLabel: "Smarter farming, better tomorrow", nyLabel: "Know your rights", farmer: "Farmers", citizen: "Citizens", welcome: "Namaste", dashboard: "Dashboard", quickLinks: "Quick links", recent: "Recent activity", viewAll: "View all", help: "Need help?", voice: "Voice assistant", notification: "Notifications", profile: "Profile", settings: "Settings", schemes: "Govt. schemes", helpline: "Helpline", notices: "Important notices", landingTitle: "Technology for", growth: "Rural India's Growth", landingSub: "Smart solutions for farmers and citizens — with the power of AI.", homeTitle: "Right information. In your language.", homeSub: "Trusted help with farming, government schemes, and legal rights—all in one place.", selectAssistant: "Choose an assistant", askPlaceholder: "Ask about crops, schemes, or your rights…", companions: "Your digital companions", quickActions: "Quick actions", motto: "AI ka saath, har gaon ke saath", accessible: "Simple and accessible", popular: "Popular queries", tipTitle: "Good to know", tipText: "For better advice, include your crop, village, and a clear description of the issue.", rightsQuote: "Know your rights, empower yourself",
-    hello: "Namaste", pick: "What would you like to ask about?", history: "Past chats", logout: "Log out", home: "Home",
+    hello: "Namaste", pick: "What would you like to ask about?", history: "Past chats", logout: "Log out", home: "Home", startChat: "Ask a question", recentEmpty: "Your conversations will appear here.", loadingRecent: "Loading recent chats…",
     farmT: "Farming questions", farmD: "General info on crops, soil, irrigation, fertilizer, pests and diseases",
     nyT: "Schemes & land law", nyD: "Government schemes, land documents and common administrative procedures",
     ask: "Type your question…", send: "Send", think: "Searching verified documents…", sources: "Sources", empty: "No conversations yet.", back: "Back",
@@ -89,6 +89,7 @@ export default function App() {
   const [chatDraft, setChatDraft] = useState("");
   const t = T[lang];
   useEffect(() => { localStorage.setItem("gs_lang", lang); document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
   const enter = ({ token, user }) => { localStorage.setItem("gs_token", token); localStorage.setItem("gs_user", JSON.stringify(user)); setUser(user); setConversationId(null); setView("home"); };
   const leave = () => { localStorage.removeItem("gs_token"); localStorage.removeItem("gs_user"); setUser(null); setConversationId(null); setMsgs([]); setView("landing"); };
@@ -117,7 +118,7 @@ export default function App() {
       <main>
         {!user ? view === "auth" ? <Auth key={authMode} t={t} lang={lang} initialMode={authMode} onMode={setAuthMode} onDone={enter} onBack={() => setView("landing")} />
           : <Landing t={t} onAuth={showAuth} />
-          : view === "home" ? <Home t={t} user={user} lang={lang} setLang={setLang} onLogout={leave} onPick={(a) => open(a)} onAsk={ask} onHistory={() => setView("history")} />
+          : view === "home" ? <Home t={t} user={user} lang={lang} setLang={setLang} onLogout={leave} onPick={(a) => open(a)} onAsk={ask} onHistory={() => setView("history")} onOpenConversation={(c, messages) => open(c.module === "farmsathi" ? "farm" : "nyaya", c._id, messages)} />
           : view === "history" ? <History t={t} onOpen={(c, messages) => open(c.module === "farmsathi" ? "farm" : "nyaya", c._id, messages)} onBack={() => setView("home")} />
           : <Chat key={`${asst}-${conversationId || "new"}`} t={t} lang={lang} setLang={setLang} user={user} asst={asst} conversationId={conversationId} initial={msgs} initialPrompt={chatDraft} onBack={() => setView("home")} onHistory={() => setView("history")} onLogout={leave} />}
       </main>
@@ -204,16 +205,30 @@ function Auth({ t, lang, initialMode, onMode, onDone, onBack }) {
   );
 }
 
-function Home({ t, user, lang, setLang, onLogout, onPick, onAsk, onHistory }) {
+function Home({ t, user, lang, setLang, onLogout, onPick, onAsk, onHistory, onOpenConversation }) {
   const [query, setQuery] = useState("");
   const [assistant, setAssistant] = useState("farm");
+  const [recent, setRecent] = useState([]);
+  const [recentLoading, setRecentLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
+  const [openingId, setOpeningId] = useState(null);
+  useEffect(() => {
+    let active = true;
+    setRecentLoading(true);
+    setHistoryError("");
+    history.list()
+      .then((conversations) => { if (active) setRecent(conversations.slice(0, 3)); })
+      .catch((error) => { if (active) setHistoryError(error.message || t.err); })
+      .finally(() => { if (active) setRecentLoading(false); });
+    return () => { active = false; };
+  }, [t.err]);
   const suggestions = [
     { assistant: "farm", text: t.fq[0] },
     { assistant: "nyaya", text: t.nq[0] },
     { assistant: "farm", text: t.fq[1] },
   ];
   const quickActions = [
-    { icon: "📷", label: t.cropDiagnosis, detail: t.farmT, assistant: "farm", prompt: t.farmTools[1].prompt },
+    { icon: "🌿", label: t.cropDiagnosis, detail: t.farmT, assistant: "farm", prompt: t.farmTools[1].prompt },
     { icon: "🏛️", label: t.schemesBenefits, detail: t.schemes, assistant: "farm", prompt: t.farmTools[2].prompt },
     { icon: "⚖️", label: t.legalRights, detail: t.nyLabel, assistant: "nyaya", prompt: t.nyayaTools[1].prompt },
     { icon: "☁️", label: t.weatherInfo, detail: t.farmT, assistant: "farm", prompt: t.farmTools[3].prompt },
@@ -227,22 +242,30 @@ function Home({ t, user, lang, setLang, onLogout, onPick, onAsk, onHistory }) {
     setAssistant(item.assistant);
     setQuery(item.text);
   };
+  const openRecent = async (conversation) => {
+    setOpeningId(conversation._id);
+    setHistoryError("");
+    try {
+      const messages = await history.messages(conversation._id);
+      onOpenConversation(conversation, messages);
+    } catch (error) {
+      setHistoryError(error.message || t.err);
+    } finally {
+      setOpeningId(null);
+    }
+  };
 
   return (
     <section className="dashboard">
       <aside className="side-nav">
         <div className="side-brand"><span>🌱</span><div><b>GramSathi AI</b><small>AI ka saath, har gaon ke saath</small></div></div>
         <p className="side-label">{t.dashboard}</p>
-        <button className="side-item selected"><span>⌂</span>{t.dashboard}</button>
+        <span className="side-item selected" aria-current="page"><span>⌂</span>{t.dashboard}</span>
         <button className="side-item" onClick={() => onPick("farm")}><span>🌾</span>FarmSathi AI</button>
         <button className="side-item" onClick={() => onPick("nyaya")}><span>⚖️</span>NyayaSathi AI</button>
         <button className="side-item" onClick={() => onPick("nyaya")}><span>🏛️</span>{t.schemes}</button>
         <button className="side-item" onClick={onHistory}><span>◷</span>{t.history}</button>
-        <div className="side-separator" />
-        <p className="side-label">{t.profile}</p>
-        <button className="side-item"><span>◉</span>{t.profile}</button>
-        <button className="side-item"><span>⚙</span>{t.settings}</button>
-        <div className="side-support"><span>☎</span><div><b>{t.help}</b><small>{t.helpline}: 1800-123-456</small></div></div>
+        <button className="side-support" onClick={() => onPick("farm")}><span>✦</span><div><b>{t.help}</b><small>{t.startChat}</small></div></button>
         <button className="side-item side-logout" onClick={onLogout}><span>⎋</span>{t.logout}</button>
         <p className="side-footer">GramSathi AI · Made for rural India</p>
       </aside>
@@ -250,7 +273,7 @@ function Home({ t, user, lang, setLang, onLogout, onPick, onAsk, onHistory }) {
         <header className="dashboard-topbar">
           <div><h1>{t.welcome}, {user.name} 👋</h1><p>{t.impact}</p></div>
           <div className="welcome-controls">
-            <span className="notification-button" aria-label={t.notification}>♧<span /></span>
+            <button className="notification-button" onClick={onHistory} aria-label={t.history}>◷</button>
             <div className="seg" role="group" aria-label="Language">{["hi", "en"].map((l) => <button key={l} className={lang === l ? "on" : ""} onClick={() => setLang(l)}>{l === "hi" ? "हिंदी" : "EN"}</button>)}</div>
             <div className="user-avatar" aria-label={user.name}>{user.name?.[0]?.toUpperCase() || "G"}</div>
           </div>
@@ -299,9 +322,17 @@ function Home({ t, user, lang, setLang, onLogout, onPick, onAsk, onHistory }) {
           <div>
             <div className="panel-heading"><h3>{t.recent}</h3><button className="text-button" onClick={onHistory}>{t.viewAll} →</button></div>
             <div className="activity-card">
-              <button className="activity-row" onClick={() => onAsk(t.fq[0], "farm")}><span>🌾</span><div><b>{t.fq[0]}</b><small>FarmSathi AI</small></div><i>2h</i></button>
-              <button className="activity-row" onClick={() => onAsk(t.nq[0], "nyaya")}><span>⚖️</span><div><b>{t.nq[0]}</b><small>NyayaSathi AI</small></div><i>1d</i></button>
-              <button className="activity-row" onClick={() => onAsk(t.fq[1], "farm")}><span>🏛️</span><div><b>{t.schemes}</b><small>FarmSathi AI</small></div><i>3d</i></button>
+              {historyError && <p className="err" role="alert">{historyError}</p>}
+              {recentLoading && <p className="activity-empty">{t.loadingRecent}</p>}
+              {!recentLoading && !historyError && !recent.length && <p className="activity-empty">{t.recentEmpty}</p>}
+              {recent.map((conversation) => {
+                const assistant = conversation.module === "farmsathi" ? "farm" : "nyaya";
+                return <button key={conversation._id} className="activity-row" disabled={openingId === conversation._id} onClick={() => openRecent(conversation)}>
+                  <span>{A[assistant].icon}</span>
+                  <div><b>{conversation.title}</b><small>{A[assistant].t} · {new Date(conversation.updatedAt).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN")}</small></div>
+                  <i>↗</i>
+                </button>;
+              })}
             </div>
           </div>
         </section>
